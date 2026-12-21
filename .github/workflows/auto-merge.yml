@@ -1,0 +1,54 @@
+name: Auto-merge
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: auto-merge-${{ github.event.pull_request.number || 'sweep' }}
+  cancel-in-progress: false
+
+jobs:
+  auto-merge:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Enable auto-merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -uo pipefail
+
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            mapfile -t prs < <(gh pr list --state open --json number --jq '.[].number')
+          else
+            prs=("$PR_NUMBER")
+          fi
+
+          for pr in "${prs[@]}"; do
+            [ -n "$pr" ] || continue
+
+            draft=$(gh pr view "$pr" --json isDraft --jq '.isDraft')
+            if [ "$draft" = "true" ]; then
+              echo "PR #$pr is a draft; skipping"
+              continue
+            fi
+
+            author=$(gh pr view "$pr" --json author --jq '.author.login')
+            if [[ "$author" == *dependabot* ]]; then
+              echo "Approving Dependabot PR #$pr"
+              gh pr review "$pr" --approve --body "Dependabot PR auto-approved." ||
+                echo "Note: approval skipped (already approved or not permitted)"
+            fi
+
+            echo "Enabling auto-merge for PR #$pr"
+            gh pr merge "$pr" --auto --merge ||
+              echo "Note: could not enable auto-merge for PR #$pr"
+          done
