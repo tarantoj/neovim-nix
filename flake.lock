@@ -304,11 +304,11 @@
     "plugins-lze": {
       "flake": false,
       "locked": {
-        "lastModified": 1797283145,
-        "narHash": "sha256-rxEK9yAfjDkT2XMOJaPrNgS7wpqTy0qlK5rpenAVsl0=",
+        "lastModified": 1798166833,
+        "narHash": "sha256-0gYHEHVNIratOv8boJ+AgmeHgHR+jQgoh1zxLJSDRCk=",
         "owner": "BirdeeHub",
         "repo": "lze",
-        "rev": "7945e854f7fa7f9eb1da8fa1ca209cc62ba59059",
+        "rev": "73a70489adb82edbc617d42ce600e5b9ce717036",
         "type": "github"
       },
       "original": {
